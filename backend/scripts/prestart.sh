@@ -1,13 +1,28 @@
 #! /usr/bin/env bash
 
+#set -e
+#set -x
+
+# Let the DB start
+#python app/backend_pre_start.py
+
+# Run migrations
+#alembic upgrade head
+
+# Create initial data in DB
+#python app/initial_data.py
+
+
+#!/usr/bin/env bash
+
 set -e
 set -x
 
 # Let the DB start
-python app/backend_pre_start.py
+python backend/app/backend_pre_start.py
 
-# Run migrations
-alembic upgrade head
+# Run database migrations
+alembic -c backend/alembic.ini upgrade head
 
-# Create initial data in DB
-python app/initial_data.py
+# Create initial data
+python backend/app/initial_data.py

@@ -6,3 +6,11 @@ app.egg-info
 .coverage
 htmlcov
 .venv
+
+.env
+.env.*
+!.env.example
+.git
+.venv
+__pycache__
+*.pyc

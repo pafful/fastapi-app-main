@@ -1,2 +1,10 @@
 node_modules
 dist
+
+.env
+.env.*
+!.env.example
+.git
+.venv
+__pycache__
+*.pyc
