@@ -29,17 +29,21 @@ jobs:
         run: |
           az acr login --name crfastapidev2ce1b6cf
 
+
     #   - name: Verify ACR access
     #     run: |
     #       az acr show \
     #         --name crfastapidev2ce1b6cf \
+    #         --resource-group rg-fastapi-dev \
     #         --query "{Name:name,LoginServer:loginServer,ProvisioningState:provisioningState}" \
     #         --output table
 
-      - name: Verify ACR access
+      - name: Verify ACR push access
         run: |
-          az acr show \
-            --name crfastapidev2ce1b6cf \
-            --resource-group rg-fastapi-dev \
-            --query "{Name:name,LoginServer:loginServer,ProvisioningState:provisioningState}" \
-            --output table
+          docker pull hello-world:latest
+
+          docker tag hello-world:latest \
+            crfastapidev2ce1b6cf.azurecr.io/oidc-test:${{ github.run_id }}
+
+          docker push \
+            crfastapidev2ce1b6cf.azurecr.io/oidc-test:${{ github.run_id }}
