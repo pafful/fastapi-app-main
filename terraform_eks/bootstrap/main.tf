@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "terraform_state" {
-  bucket = "fastapi-eks-tfstate-584545442808-us-east-1"
+  bucket = "fastapi-eks-tfstate-044755820328-us-east-1"
 
   lifecycle {
     prevent_destroy = true

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "16371853547043900693"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure deployment region"
+      }
+    },
+    "environment": {
+      "type": "string",
+      "metadata": {
+        "description": "Deployment environment"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('id-fastapi-github-{0}', parameters('environment'))]",
+      "location": "[parameters('location')]"
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('id-fastapi-ado-{0}', parameters('environment'))]",
+      "location": "[parameters('location')]"
+    }
+  ],
+  "outputs": {
+    "githubClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-github-{0}', parameters('environment'))), '2023-01-31').clientId]"
+    },
+    "githubPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-github-{0}', parameters('environment'))), '2023-01-31').principalId]"
+    },
+    "githubResourceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-github-{0}', parameters('environment')))]"
+    },
+    "azureDevOpsClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-ado-{0}', parameters('environment'))), '2023-01-31').clientId]"
+    },
+    "azureDevOpsPrincipalId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-ado-{0}', parameters('environment'))), '2023-01-31').principalId]"
+    },
+    "azureDevOpsResourceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-ado-{0}', parameters('environment')))]"
+    }
+  }
+}
