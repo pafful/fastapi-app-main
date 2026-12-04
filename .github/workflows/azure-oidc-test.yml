@@ -29,9 +29,17 @@ jobs:
         run: |
           az acr login --name crfastapidev2ce1b6cf
 
+    #   - name: Verify ACR access
+    #     run: |
+    #       az acr show \
+    #         --name crfastapidev2ce1b6cf \
+    #         --query "{Name:name,LoginServer:loginServer,ProvisioningState:provisioningState}" \
+    #         --output table
+
       - name: Verify ACR access
         run: |
           az acr show \
             --name crfastapidev2ce1b6cf \
+            --resource-group rg-fastapi-dev \
             --query "{Name:name,LoginServer:loginServer,ProvisioningState:provisioningState}" \
             --output table
