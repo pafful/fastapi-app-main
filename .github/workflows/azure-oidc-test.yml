@@ -1,0 +1,37 @@
+
+name: Azure OIDC Authentication Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  azure-authentication:
+    name: Authenticate to Azure
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure authentication
+        run: |
+          az account show --output table
+
+      - name: Login to Azure Container Registry
+        run: |
+          az acr login --name crfastapidev2ce1b6cf
+
+      - name: Verify ACR access
+        run: |
+          az acr show \
+            --name crfastapidev2ce1b6cf \
+            --query "{Name:name,LoginServer:loginServer,ProvisioningState:provisioningState}" \
+            --output table
