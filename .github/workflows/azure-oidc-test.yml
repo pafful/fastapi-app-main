@@ -51,3 +51,26 @@ jobs:
 
           docker push \
             crfastapidev2ce1b6cf.azurecr.io/oidc-test:${{ github.run_id }}
+      - name: Generate verification report
+        if: success()
+        run: |
+          mkdir -p reports
+
+          cat > reports/azure-oidc-report.txt <<EOF
+          Azure OIDC Authentication Test
+          Workflow: ${{ github.workflow }}
+          Run ID: ${{ github.run_id }}
+          Commit: ${{ github.sha }}
+          Branch: ${{ github.ref_name }}
+          Azure authentication: SUCCESS
+          ACR login: SUCCESS
+          ACR image push: SUCCESS
+          EOF
+
+      - name: Upload verification report
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: azure-oidc-verification-report
+          path: reports/azure-oidc-report.txt
+          retention-days: 7
