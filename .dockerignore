@@ -26,10 +26,17 @@ __pycache__
 htmlcov
 
 # JavaScript
+# node_modules
+# **/node_modules
+# frontend/dist
+# **/dist
+
+# JavaScript
 node_modules
 **/node_modules
-frontend/dist
 **/dist
+!frontend/dist/
+!frontend/dist/**
 
 # Test and build output
 playwright-report

@@ -13,17 +13,6 @@ param environment string = 'dev'
 @description('Azure deployment region')
 param location string = resourceGroup().location
 
-// Azure Container Registry
-module acr './modules/acr.bicep' = {
-  name: 'acr-fastapi-${environment}'
-  params: {
-    location: location
-    registryName: 'crfastapidev2ce1b6cf'
-    sku: 'Basic'
-    
-  }
-}
-
 // Managed identities for CI/CD
 module identities './modules/identities.bicep' = {
   name: 'identities-fastapi-${environment}'
@@ -32,7 +21,6 @@ module identities './modules/identities.bicep' = {
     environment: environment
   }
 }
-
 
 // Virtual Network
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
@@ -62,17 +50,71 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
   }
 }
 
+
+
+// Reference the existing AKS subnet
+resource aksSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' existing = {
+  name: 'snet-aks-${environment}'
+  parent: vnet
+}
+
+// Network Contributor built-in role
+var networkContributorRoleDefinitionId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '4d97b98b-1d4f-4787-a291-c67834d212e7'
+)
+
+// Grant AKS control plane identity permission on the AKS subnet
+resource aksSubnetNetworkContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(
+  aksSubnet.id,
+  'id-fastapi-aks-${environment}',
+  networkContributorRoleDefinitionId
+  )
+  scope: aksSubnet
+  properties: {
+    roleDefinitionId: networkContributorRoleDefinitionId
+    principalId: identities.outputs.aksPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+
+// AKS cluster deployment
+module aks './modules/aks.bicep' = {
+  name: 'aks-fastapi-${environment}'
+  params: {
+    clusterName: 'aks-fastapi-${environment}'
+    location: location
+    kubernetesVersion: '1.37.2'
+
+    // Pass managed identity from identities module
+    controlPlaneIdentityResourceId: identities.outputs.aksResourceId
+
+    // Pass existing AKS subnet
+    aksSubnetId: aksSubnet.id
+
+    // Restrict Kubernetes API access
+    authorizedIpRanges: [
+      '110.151.60.219/32'
+    ]
+  }
+
+  // Ensure subnet permissions are assigned before AKS creation
+  dependsOn: [
+    aksSubnetNetworkContributor
+  ]
+}
+
+
 output vnetName string = vnet.name
 output vnetId string = vnet.id
+
 output aksSubnetId string = resourceId(
   'Microsoft.Network/virtualNetworks/subnets',
   vnet.name,
   'snet-aks-${environment}'
 )
-
-output acrName string = acr.outputs.registryName
-output acrLoginServer string = acr.outputs.loginServer
-output acrId string = acr.outputs.registryId
 
 output githubClientId string = identities.outputs.githubClientId
 output githubPrincipalId string = identities.outputs.githubPrincipalId

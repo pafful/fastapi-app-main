@@ -1,0 +1,132 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "16771707180749008092"
+    }
+  },
+  "parameters": {
+    "clusterName": {
+      "type": "string",
+      "defaultValue": "aks-fastapi-dev",
+      "metadata": {
+        "description": "AKS cluster name"
+      }
+    },
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure deployment region"
+      }
+    },
+    "kubernetesVersion": {
+      "type": "string",
+      "defaultValue": "1.37.2",
+      "metadata": {
+        "description": "Kubernetes version"
+      }
+    },
+    "controlPlaneIdentityResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "AKS control plane managed identity resource ID"
+      }
+    },
+    "aksSubnetId": {
+      "type": "string",
+      "metadata": {
+        "description": "Existing AKS subnet resource ID"
+      }
+    },
+    "authorizedIpRanges": {
+      "type": "array",
+      "metadata": {
+        "description": "Authorized public IP ranges for Kubernetes API access"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ContainerService/managedClusters",
+      "apiVersion": "2025-10-01",
+      "name": "[parameters('clusterName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', parameters('controlPlaneIdentityResourceId'))]": {}
+        }
+      },
+      "properties": {
+        "kubernetesVersion": "[parameters('kubernetesVersion')]",
+        "dnsPrefix": "fastapi-dev-aks",
+        "enableRBAC": true,
+        "agentPoolProfiles": [
+          {
+            "name": "system",
+            "mode": "System",
+            "count": 1,
+            "vmSize": "Standard_D4as_v4",
+            "osDiskSizeGB": 128,
+            "osDiskType": "Managed",
+            "type": "VirtualMachineScaleSets",
+            "vnetSubnetID": "[parameters('aksSubnetId')]",
+            "maxPods": 30,
+            "nodeTaints": [
+              "CriticalAddonsOnly=true:NoSchedule"
+            ]
+          },
+          {
+            "name": "userpool",
+            "mode": "User",
+            "count": 1,
+            "vmSize": "Standard_D2as_v4",
+            "osDiskSizeGB": 128,
+            "osDiskType": "Managed",
+            "type": "VirtualMachineScaleSets",
+            "vnetSubnetID": "[parameters('aksSubnetId')]",
+            "maxPods": 30,
+            "enableAutoScaling": true,
+            "minCount": 0,
+            "maxCount": 2
+          }
+        ],
+        "apiServerAccessProfile": {
+          "enablePrivateCluster": false,
+          "authorizedIPRanges": "[parameters('authorizedIpRanges')]"
+        },
+        "networkProfile": {
+          "networkPlugin": "azure",
+          "networkPluginMode": "overlay",
+          "networkPolicy": "none",
+          "outboundType": "loadBalancer",
+          "loadBalancerSku": "standard",
+          "podCidr": "10.244.0.0/16",
+          "serviceCidr": "10.2.0.0/16",
+          "dnsServiceIP": "10.2.0.10"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "clusterName": {
+      "type": "string",
+      "value": "[parameters('clusterName')]"
+    },
+    "clusterId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]"
+    },
+    "clusterFqdn": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName')), '2025-10-01').fqdn]"
+    },
+    "controlPlaneIdentityResourceId": {
+      "type": "string",
+      "value": "[parameters('controlPlaneIdentityResourceId')]"
+    }
+  }
+}

@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.49.2.45890",
-      "templateHash": "15187634714535770224"
+      "templateHash": "16748139107708859359"
     }
   },
   "parameters": {
@@ -28,6 +28,9 @@
         "description": "Azure deployment region"
       }
     }
+  },
+  "variables": {
+    "networkContributorRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]"
   },
   "resources": [
     {
@@ -59,105 +62,19 @@
       }
     },
     {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "[format('acr-fastapi-{0}', parameters('environment'))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment')))]",
+      "name": "[guid(resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment'))), format('id-fastapi-aks-{0}', parameters('environment')), variables('networkContributorRoleDefinitionId'))]",
       "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "location": {
-            "value": "[parameters('location')]"
-          },
-          "registryName": {
-            "value": "crfastapidev2ce1b6cf"
-          },
-          "sku": {
-            "value": "Basic"
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.49.2.45890",
-              "templateHash": "9641705009520766217"
-            }
-          },
-          "parameters": {
-            "location": {
-              "type": "string",
-              "metadata": {
-                "description": "Azure region for the container registry"
-              }
-            },
-            "registryName": {
-              "type": "string",
-              "metadata": {
-                "description": "Name of the Azure Container Registry"
-              }
-            },
-            "sku": {
-              "type": "string",
-              "defaultValue": "Basic",
-              "allowedValues": [
-                "Basic",
-                "Standard",
-                "Premium"
-              ],
-              "metadata": {
-                "description": "Registry SKU"
-              }
-            }
-          },
-          "resources": [
-            {
-              "type": "Microsoft.ContainerRegistry/registries",
-              "apiVersion": "2025-04-01",
-              "name": "[parameters('registryName')]",
-              "location": "[parameters('location')]",
-              "sku": {
-                "name": "[parameters('sku')]"
-              },
-              "properties": {
-                "adminUserEnabled": false,
-                "anonymousPullEnabled": false,
-                "dataEndpointEnabled": false,
-                "encryption": {
-                  "status": "disabled"
-                },
-                "publicNetworkAccess": "Enabled",
-                "policies": {
-                  "azureADAuthenticationAsArmPolicy": {
-                    "status": "enabled"
-                  },
-                  "exportPolicy": {
-                    "status": "enabled"
-                  }
-                }
-              }
-            }
-          ],
-          "outputs": {
-            "registryName": {
-              "type": "string",
-              "value": "[parameters('registryName')]"
-            },
-            "loginServer": {
-              "type": "string",
-              "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('registryName')), '2025-04-01').loginServer]"
-            },
-            "registryId": {
-              "type": "string",
-              "value": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('registryName'))]"
-            }
-          }
-        }
-      }
+        "roleDefinitionId": "[variables('networkContributorRoleDefinitionId')]",
+        "principalId": "[reference(resourceId('Microsoft.Resources/deployments', format('identities-fastapi-{0}', parameters('environment'))), '2025-04-01').outputs.aksPrincipalId.value]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('identities-fastapi-{0}', parameters('environment')))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', format('vnet-fastapi-{0}', parameters('environment')))]"
+      ]
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -183,7 +100,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.49.2.45890",
-              "templateHash": "16371853547043900693"
+              "templateHash": "11915917576168635926"
             }
           },
           "parameters": {
@@ -212,6 +129,12 @@
               "apiVersion": "2023-01-31",
               "name": "[format('id-fastapi-ado-{0}', parameters('environment'))]",
               "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[format('id-fastapi-aks-{0}', parameters('environment'))]",
+              "location": "[parameters('location')]"
             }
           ],
           "outputs": {
@@ -238,10 +161,192 @@
             "azureDevOpsResourceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-ado-{0}', parameters('environment')))]"
+            },
+            "aksClientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-aks-{0}', parameters('environment'))), '2023-01-31').clientId]"
+            },
+            "aksPrincipalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-aks-{0}', parameters('environment'))), '2023-01-31').principalId]"
+            },
+            "aksResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('id-fastapi-aks-{0}', parameters('environment')))]"
             }
           }
         }
       }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('aks-fastapi-{0}', parameters('environment'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "clusterName": {
+            "value": "[format('aks-fastapi-{0}', parameters('environment'))]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "kubernetesVersion": {
+            "value": "1.37.2"
+          },
+          "controlPlaneIdentityResourceId": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('identities-fastapi-{0}', parameters('environment'))), '2025-04-01').outputs.aksResourceId.value]"
+          },
+          "aksSubnetId": {
+            "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment')))]"
+          },
+          "authorizedIpRanges": {
+            "value": [
+              "110.151.60.219/32"
+            ]
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "13042451508918094175"
+            }
+          },
+          "parameters": {
+            "clusterName": {
+              "type": "string",
+              "defaultValue": "aks-fastapi-dev",
+              "metadata": {
+                "description": "AKS cluster name"
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure deployment region"
+              }
+            },
+            "kubernetesVersion": {
+              "type": "string",
+              "defaultValue": "1.37.2",
+              "metadata": {
+                "description": "Kubernetes version"
+              }
+            },
+            "controlPlaneIdentityResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "AKS control plane managed identity resource ID"
+              }
+            },
+            "aksSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Existing AKS subnet resource ID"
+              }
+            },
+            "authorizedIpRanges": {
+              "type": "array",
+              "metadata": {
+                "description": "Authorized public IP ranges for Kubernetes API access"
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ContainerService/managedClusters",
+              "apiVersion": "2025-10-01",
+              "name": "[parameters('clusterName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('controlPlaneIdentityResourceId'))]": {}
+                }
+              },
+              "properties": {
+                "kubernetesVersion": "[parameters('kubernetesVersion')]",
+                "dnsPrefix": "fastapi-dev-aks",
+                "enableRBAC": true,
+                "agentPoolProfiles": [
+                  {
+                    "name": "system",
+                    "mode": "System",
+                    "count": 1,
+                    "vmSize": "Standard_D4as_v4",
+                    "osDiskSizeGB": 64,
+                    "osDiskType": "Ephemeral",
+                    "type": "VirtualMachineScaleSets",
+                    "vnetSubnetID": "[parameters('aksSubnetId')]",
+                    "maxPods": 30,
+                    "nodeTaints": [
+                      "CriticalAddonsOnly=true:NoSchedule"
+                    ]
+                  },
+                  {
+                    "name": "userpool",
+                    "mode": "User",
+                    "count": 1,
+                    "vmSize": "Standard_D2as_v4",
+                    "osDiskSizeGB": 30,
+                    "osDiskType": "Ephemeral",
+                    "type": "VirtualMachineScaleSets",
+                    "vnetSubnetID": "[parameters('aksSubnetId')]",
+                    "maxPods": 30,
+                    "enableAutoScaling": true,
+                    "minCount": 0,
+                    "maxCount": 1
+                  }
+                ],
+                "apiServerAccessProfile": {
+                  "enablePrivateCluster": false,
+                  "authorizedIPRanges": "[parameters('authorizedIpRanges')]"
+                },
+                "networkProfile": {
+                  "networkPlugin": "azure",
+                  "networkPluginMode": "overlay",
+                  "networkPolicy": "none",
+                  "outboundType": "loadBalancer",
+                  "loadBalancerSku": "standard",
+                  "podCidr": "10.244.0.0/16",
+                  "serviceCidr": "10.2.0.0/16",
+                  "dnsServiceIP": "10.2.0.10"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "clusterName": {
+              "type": "string",
+              "value": "[parameters('clusterName')]"
+            },
+            "clusterId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]"
+            },
+            "clusterFqdn": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName')), '2025-10-01').fqdn]"
+            },
+            "controlPlaneIdentityResourceId": {
+              "type": "string",
+              "value": "[parameters('controlPlaneIdentityResourceId')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment'))), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment'))), format('id-fastapi-aks-{0}', parameters('environment')), variables('networkContributorRoleDefinitionId')))]",
+        "[resourceId('Microsoft.Resources/deployments', format('identities-fastapi-{0}', parameters('environment')))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', format('vnet-fastapi-{0}', parameters('environment')))]"
+      ]
     }
   ],
   "outputs": {
@@ -256,18 +361,6 @@
     "aksSubnetId": {
       "type": "string",
       "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', format('vnet-fastapi-{0}', parameters('environment')), format('snet-aks-{0}', parameters('environment')))]"
-    },
-    "acrName": {
-      "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('acr-fastapi-{0}', parameters('environment'))), '2025-04-01').outputs.registryName.value]"
-    },
-    "acrLoginServer": {
-      "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('acr-fastapi-{0}', parameters('environment'))), '2025-04-01').outputs.loginServer.value]"
-    },
-    "acrId": {
-      "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('acr-fastapi-{0}', parameters('environment'))), '2025-04-01').outputs.registryId.value]"
     },
     "githubClientId": {
       "type": "string",
